@@ -13,9 +13,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import psutil
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
+from casa_proxy import get_proxy
 
 BOOT_TS = psutil.boot_time()
 STATIC = Path(__file__).resolve().parent / "static"
@@ -152,6 +154,60 @@ def net_ifaces() -> list[dict]:
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/casa")
+def casa_page():
+    """Sezione Casa (luci/presenza) — UI da DashboardGardaTech HomeLights."""
+    return FileResponse(STATIC / "casa.html")
+
+
+def _casa_forward(method: str, path: str, payload: dict | None = None):
+    proxy = get_proxy()
+    if not proxy.configured():
+        raise HTTPException(
+            503,
+            "Casa API non configurata (CASA_API_PASSWORD / CASA_API_BASE)",
+        )
+    try:
+        return proxy.request(method, path, payload)
+    except Exception as e:
+        raise HTTPException(502, str(e)) from e
+
+
+@app.get("/api/home/lan")
+def api_home_lan():
+    return _casa_forward("GET", "/api/home/lan")
+
+
+@app.put("/api/home/lan/commands")
+async def api_home_lan_commands(request: Request):
+    body = await request.json()
+    lights = body.get("lights") if isinstance(body, dict) else None
+    return _casa_forward("PUT", "/api/home/lan/commands", {"lights": lights})
+
+
+@app.get("/api/home/boiler")
+def api_home_boiler():
+    return _casa_forward("GET", "/api/home/boiler")
+
+
+@app.put("/api/home/boiler")
+async def api_home_boiler_put(request: Request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(400, "body non valido")
+    return _casa_forward("PUT", "/api/home/boiler", body)
+
+
+@app.get("/api/casa/meta")
+def api_casa_meta():
+    proxy = get_proxy()
+    return {
+        "configured": proxy.configured(),
+        "upstream": proxy.base,
+        "user": proxy.username,
+    }
 
 
 @app.get("/api/status")

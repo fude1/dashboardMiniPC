@@ -11,7 +11,7 @@ WorkingDirectory=/home/fulvio/minipc-dashboard
 Environment=DASHBOARD_HOST=0.0.0.0
 Environment=DASHBOARD_PORT=8787
 ExecStart=/home/fulvio/minipc-dashboard/.venv/bin/uvicorn app:app --host 0.0.0.0 --port 8787
-Restart=on-failure
+Restart=always
 RestartSec=3
 
 [Install]
