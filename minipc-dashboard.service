@@ -1,0 +1,18 @@
+[Unit]
+Description=aicodelinux mini PC status dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fulvio
+Group=fulvio
+WorkingDirectory=/home/fulvio/minipc-dashboard
+Environment=DASHBOARD_HOST=0.0.0.0
+Environment=DASHBOARD_PORT=8787
+ExecStart=/home/fulvio/minipc-dashboard/.venv/bin/uvicorn app:app --host 0.0.0.0 --port 8787
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

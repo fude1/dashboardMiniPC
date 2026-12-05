@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>aicodelinux</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0e1210;
+      --bg1: #161c18;
+      --ink: #e8ece6;
+      --muted: #8a9488;
+      --line: rgba(232, 236, 230, 0.1);
+      --ok: #7dcf8a;
+      --warn: #e0a24a;
+      --bad: #e06a5c;
+      --accent: #c4a574;
+      --glow: rgba(125, 207, 138, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg0);
+      color: var(--ink);
+      font-family: "DM Sans", system-ui, sans-serif;
+      font-optical-sizing: auto;
+    }
+
+    body {
+      background:
+        radial-gradient(1200px 700px at 12% -10%, rgba(196, 165, 116, 0.14), transparent 55%),
+        radial-gradient(900px 600px at 95% 10%, rgba(125, 207, 138, 0.08), transparent 50%),
+        linear-gradient(165deg, #121814 0%, #0e1210 45%, #0b0f0c 100%);
+      background-attachment: fixed;
+    }
+
+    .shell {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2.25rem 0 3.5rem;
+    }
+
+    /* Hero: one composition */
+    header.hero {
+      display: grid;
+      gap: 0.85rem;
+      padding: 0.5rem 0 2rem;
+      border-bottom: 1px solid var(--line);
+      animation: rise 0.7s ease-out both;
+    }
+
+    .brand {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2.8rem, 7vw, 4.4rem);
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-weight: 400;
+    }
+
+    .brand em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .lede {
+      max-width: 36rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.45;
+    }
+
+    .pulse-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.35rem;
+    }
+
+    .live {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ok);
+    }
+
+    .dot {
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 0 var(--glow);
+      animation: ping 1.8s ease-out infinite;
+    }
+
+    .meta {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Metrics board */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1px;
+      margin-top: 1.75rem;
+      background: var(--line);
+      border: 1px solid var(--line);
+      animation: rise 0.85s 0.08s ease-out both;
+    }
+
+    .cell {
+      background: rgba(22, 28, 24, 0.92);
+      padding: 1.15rem 1.2rem 1.25rem;
+      min-height: 8.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cell::after {
+      content: "";
+      position: absolute;
+      inset: auto -20% -40% auto;
+      width: 8rem;
+      height: 8rem;
+      background: radial-gradient(circle, var(--glow), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .cell.hot::after { opacity: 1; }
+
+    .span-4 { grid-column: span 4; }
+    .span-6 { grid-column: span 6; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    .label {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .value {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .value small {
+      font-size: 0.45em;
+      color: var(--muted);
+      margin-left: 0.15em;
+    }
+
+    .sub {
+      margin-top: auto;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .bar {
+      height: 3px;
+      background: rgba(232, 236, 230, 0.08);
+      margin-top: 0.35rem;
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar.warn > i { background: linear-gradient(90deg, var(--warn), #e8c27a); }
+    .bar.bad > i { background: linear-gradient(90deg, var(--bad), #e89a8f); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.35rem;
+    }
+
+    .chip {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      padding: 0.28rem 0.55rem;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(14, 18, 16, 0.55);
+    }
+
+    .chip.on { border-color: rgba(125, 207, 138, 0.35); color: var(--ok); }
+    .chip.off { border-color: rgba(224, 106, 92, 0.35); color: var(--bad); }
+
+    .cores {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin-top: 0.4rem;
+    }
+
+    .core {
+      height: 2.4rem;
+      background: rgba(14, 18, 16, 0.65);
+      border: 1px solid var(--line);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .core > i {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 0%;
+      background: linear-gradient(180deg, transparent, rgba(196, 165, 116, 0.55));
+      transition: height 0.55s ease;
+    }
+
+    .core span {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      z-index: 1;
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.72rem;
+      animation: rise 1s 0.15s ease-out both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes ping {
+      0% { box-shadow: 0 0 0 0 rgba(125, 207, 138, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(125, 207, 138, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(125, 207, 138, 0); }
+    }
+
+    @media (max-width: 860px) {
+      .span-4, .span-6, .span-8 { grid-column: span 12; }
+      .cores { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="brand">aicode<em>linux</em></div>
+      <p class="lede" id="lede">Stato del mini PC in rete locale — Wi‑Fi, risorse e Tailscale.</p>
+      <div class="pulse-row">
+        <div class="live"><span class="dot" aria-hidden="true"></span><span id="liveLabel">live</span></div>
+        <div class="meta" id="hostMeta">—</div>
+      </div>
+    </header>
+
+    <section class="board" aria-label="Metriche">
+      <div class="cell span-4" id="cellCpu">
+        <div class="label">CPU</div>
+        <div class="value" id="cpuVal">—<small>%</small></div>
+        <div class="bar" id="cpuBar"><i></i></div>
+        <div class="cores" id="cores"></div>
+        <div class="sub" id="cpuSub">—</div>
+      </div>
+
+      <div class="cell span-4" id="cellMem">
+        <div class="label">Memoria</div>
+        <div class="value" id="memVal">—<small>%</small></div>
+        <div class="bar" id="memBar"><i></i></div>
+        <div class="sub" id="memSub">—</div>
+      </div>
+
+      <div class="cell span-4" id="cellDisk">
+        <div class="label">Disco /</div>
+        <div class="value" id="diskVal">—<small>%</small></div>
+        <div class="bar" id="diskBar"><i></i></div>
+        <div class="sub" id="diskSub">—</div>
+      </div>
+
+      <div class="cell span-6" id="cellWifi">
+        <div class="label">Rete</div>
+        <div class="value" id="netVal" style="font-size:1.85rem">—</div>
+        <div class="chips" id="netChips"></div>
+        <div class="sub" id="netSub">—</div>
+      </div>
+
+      <div class="cell span-6" id="cellTs">
+        <div class="label">Tailscale</div>
+        <div class="value" id="tsVal" style="font-size:1.85rem">—</div>
+        <div class="chips" id="tsChips"></div>
+        <div class="sub" id="tsSub">—</div>
+      </div>
+
+      <div class="cell span-12">
+        <div class="label">Uptime · carico</div>
+        <div class="value" id="upVal" style="font-size:2.1rem">—</div>
+        <div class="sub" id="upSub">—</div>
+      </div>
+    </section>
+
+    <footer>
+      <span>LAN · porta 8787 · aggiornamento 2s</span>
+      <span id="stamp">—</span>
+    </footer>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function fmtBytes(n) {
+      if (n == null) return "—";
+      const u = ["B", "KB", "MB", "GB", "TB"];
+      let i = 0, v = Number(n);
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return `${v.toFixed(v >= 10 || i === 0 ? 0 : 1)} ${u[i]}`;
+    }
+
+    function fmtUptime(sec) {
+      const d = Math.floor(sec / 86400);
+      const h = Math.floor((sec % 86400) / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (d > 0) return `${d}g ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    function level(pct) {
+      if (pct >= 90) return "bad";
+      if (pct >= 75) return "warn";
+      return "";
+    }
+
+    function setBar(id, pct) {
+      const el = $(id);
+      el.className = "bar " + level(pct);
+      el.querySelector("i").style.width = Math.min(100, Math.max(0, pct)) + "%";
+    }
+
+    function signalLabel(dbm) {
+      if (dbm == null) return "";
+      if (dbm >= -55) return "forte";
+      if (dbm >= -70) return "buono";
+      return "debole";
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const s = await res.json();
+        $("liveLabel").textContent = "live";
+        $("liveLabel").parentElement.style.color = "var(--ok)";
+
+        const host = s.host;
+        $("hostMeta").textContent = `${host.cpu_model} · ${host.cpu_count} core · ${host.kernel}`;
+        $("lede").textContent = `Mini PC online — uptime ${fmtUptime(host.uptime_sec)}.`;
+
+        const cpu = s.cpu.percent;
+        $("cpuVal").innerHTML = `${cpu.toFixed(0)}<small>%</small>`;
+        setBar("cpuBar", cpu);
+        $("cellCpu").classList.toggle("hot", cpu > 60);
+        const temp = s.cpu.temp_c != null ? ` · ${s.cpu.temp_c.toFixed(0)}°C` : "";
+        const freq = s.cpu.freq_mhz != null ? ` · ${Math.round(s.cpu.freq_mhz)} MHz` : "";
+        $("cpuSub").textContent = `load ${s.cpu.load["1"].toFixed(2)} / ${s.cpu.load["5"].toFixed(2)} / ${s.cpu.load["15"].toFixed(2)}${freq}${temp}`;
+
+        const cores = $("cores");
+        cores.innerHTML = "";
+        (s.cpu.per_cpu || []).forEach((p, i) => {
+          const d = document.createElement("div");
+          d.className = "core";
+          d.innerHTML = `<i style="height:${Math.min(100, p)}%"></i><span>c${i} ${p.toFixed(0)}%</span>`;
+          cores.appendChild(d);
+        });
+
+        $("memVal").innerHTML = `${s.memory.percent.toFixed(0)}<small>%</small>`;
+        setBar("memBar", s.memory.percent);
+        $("memSub").textContent = `${fmtBytes(s.memory.used)} / ${fmtBytes(s.memory.total)} · swap ${s.memory.swap_percent.toFixed(0)}%`;
+
+        $("diskVal").innerHTML = `${s.disk.percent.toFixed(0)}<small>%</small>`;
+        setBar("diskBar", s.disk.percent);
+        $("diskSub").textContent = `${fmtBytes(s.disk.used)} / ${fmtBytes(s.disk.total)} liberi ${fmtBytes(s.disk.free)} · ${s.disk.device}`;
+
+        const wifi = s.network.wifi || {};
+        const ifaces = s.network.interfaces || [];
+        if (wifi.connected) {
+          $("netVal").textContent = wifi.ssid || "Wi‑Fi";
+          $("netSub").textContent = [
+            wifi.signal_dbm != null ? `${wifi.signal_dbm} dBm (${signalLabel(wifi.signal_dbm)})` : null,
+            wifi.freq_mhz ? `${Math.round(wifi.freq_mhz)} MHz` : null,
+            wifi.tx_bitrate || null,
+          ].filter(Boolean).join(" · ");
+        } else {
+          $("netVal").textContent = "offline";
+          $("netSub").textContent = "Nessuna associazione Wi‑Fi";
+        }
+        const chips = $("netChips");
+        chips.innerHTML = "";
+        ifaces.forEach((iface) => {
+          const c = document.createElement("span");
+          c.className = "chip " + (iface.up ? "on" : "off");
+          const ip = (iface.ipv4 && iface.ipv4[0]) || "—";
+          c.textContent = `${iface.name} ${ip}`;
+          chips.appendChild(c);
+        });
+
+        const ts = s.network.tailscale || {};
+        const tsIp = (ts.ips && ts.ips[0]) || "—";
+        $("tsVal").textContent = ts.running ? tsIp : "down";
+        $("tsSub").textContent = ts.running
+          ? `${ts.hostname || host.hostname} · peer online ${ts.peers_online}/${ts.peers_total}`
+          : "tailscaled non attivo";
+        const tsc = $("tsChips");
+        tsc.innerHTML = "";
+        const chip = document.createElement("span");
+        chip.className = "chip " + (ts.running ? "on" : "off");
+        chip.textContent = ts.running ? "connected" : "stopped";
+        tsc.appendChild(chip);
+        if (ts.dns_name) {
+          const d = document.createElement("span");
+          d.className = "chip";
+          d.textContent = ts.dns_name;
+          tsc.appendChild(d);
+        }
+
+        $("upVal").textContent = fmtUptime(host.uptime_sec);
+        $("upSub").textContent = `boot ${new Date(host.boot_time).toLocaleString("it-IT")} · ${host.platform}`;
+        $("stamp").textContent = new Date().toLocaleTimeString("it-IT");
+      } catch (err) {
+        $("liveLabel").textContent = "errore";
+        $("liveLabel").parentElement.style.color = "var(--bad)";
+        console.error(err);
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
