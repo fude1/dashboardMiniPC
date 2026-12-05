@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Casa · aicodelinux</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #0e1210;
+      --ink: #e8ece6;
+      --muted: #8a9488;
+      --line: rgba(232, 236, 230, 0.1);
+      --ok: #7dcf8a;
+      --warn: #e0a24a;
+      --bad: #e06a5c;
+      --accent: #c4a574;
+      --panel: rgba(22, 28, 24, 0.92);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "DM Sans", system-ui, sans-serif;
+      background:
+        radial-gradient(1100px 600px at 10% -10%, rgba(196, 165, 116, 0.14), transparent 55%),
+        linear-gradient(165deg, #121814 0%, #0e1210 50%, #0b0f0c 100%);
+      background-attachment: fixed;
+    }
+    .shell { width: min(960px, calc(100% - 2rem)); margin: 0 auto; padding: 1.5rem 0 3rem; }
+    nav {
+      display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem;
+      font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.78rem;
+    }
+    nav a {
+      color: var(--muted); text-decoration: none; padding: 0.4rem 0.75rem;
+      border: 1px solid var(--line);
+    }
+    nav a.on { color: var(--accent); border-color: rgba(196,165,116,0.45); }
+    .brand {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(2rem, 5vw, 3rem); line-height: 1; margin-bottom: 0.35rem;
+    }
+    .brand em { font-style: italic; color: var(--accent); }
+    .lede { color: var(--muted); margin-bottom: 1.25rem; max-width: 36rem; }
+    .banner {
+      border: 1px solid var(--line); background: var(--panel);
+      padding: 1rem 1.1rem; margin-bottom: 1rem;
+    }
+    .banner.ok { border-color: rgba(125,207,138,0.35); }
+    .banner.stale { border-color: rgba(224,162,74,0.45); background: rgba(224,162,74,0.08); }
+    .banner h1 { font-size: 0.95rem; color: var(--accent); margin-bottom: 0.35rem; }
+    .banner p { font-size: 0.85rem; color: var(--muted); }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+    .room {
+      border: 1px solid var(--line); background: var(--panel);
+      padding: 1rem 1.1rem; margin-bottom: 0.85rem;
+    }
+    .room-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      gap: 0.5rem; align-items: center; margin-bottom: 0.75rem;
+    }
+    .room-head h2 { font-size: 1rem; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .chip {
+      font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.7rem;
+      padding: 0.2rem 0.5rem; border: 1px solid var(--line);
+    }
+    .chip.occ { color: var(--ok); border-color: rgba(125,207,138,0.4); }
+    .chip.free { color: var(--muted); }
+    .chip.offl { color: var(--bad); border-color: rgba(224,106,92,0.4); }
+    .chip.unk { color: var(--warn); border-color: rgba(224,162,74,0.4); }
+    .light {
+      border: 1px solid var(--line); padding: 0.75rem 0.85rem; margin-top: 0.55rem;
+    }
+    .light-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      gap: 0.5rem; align-items: center;
+    }
+    .light-name { font-size: 0.95rem; font-weight: 500; }
+    .light-state { font-size: 0.72rem; font-family: "IBM Plex Mono", monospace; }
+    .light-state.on { color: var(--ok); }
+    .light-state.off { color: var(--bad); }
+    .timer {
+      font-size: 0.72rem; font-family: "IBM Plex Mono", monospace;
+      padding: 0.25rem 0.55rem; border: 1px solid var(--line); color: var(--muted);
+    }
+    .timer.active { color: var(--warn); border-color: rgba(224,162,74,0.45); }
+    .cmd {
+      display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: end; margin-top: 0.55rem;
+    }
+    .cmd label { font-size: 0.75rem; color: var(--muted); display: grid; gap: 0.25rem; }
+    .cmd input[type=number] {
+      width: 5.5rem; background: #0e1210; border: 1px solid var(--line);
+      color: var(--ink); padding: 0.35rem 0.45rem; font-family: "IBM Plex Mono", monospace;
+    }
+    .cmd .check { display: flex; align-items: center; gap: 0.4rem; height: 2rem; color: var(--ink); }
+    button {
+      font-family: "DM Sans", system-ui, sans-serif; font-size: 0.78rem;
+      background: transparent; color: var(--accent);
+      border: 1px solid rgba(196,165,116,0.5); padding: 0.4rem 0.75rem; cursor: pointer;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    .note { font-size: 0.72rem; color: var(--muted); align-self: center; }
+    .err { color: var(--bad); font-size: 0.85rem; margin-top: 0.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+    th { font-size: 0.7rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+    .toolbar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <nav>
+      <a href="/">Host</a>
+      <a class="on" href="/casa">Casa</a>
+    </nav>
+    <div class="brand">Casa <em>luci</em></div>
+    <p class="lede">Stato dal motore sul mini PC via API DashboardGardaTech (stesso contratto di /home/lan).</p>
+    <div class="toolbar">
+      <button type="button" id="btnRefresh">Aggiorna</button>
+      <span class="note mono" id="meta">—</span>
+    </div>
+    <div id="banner" class="banner stale">
+      <h1>Gestione luci</h1>
+      <p id="bannerText">Caricamento…</p>
+      <p class="err" id="error" hidden></p>
+    </div>
+    <section class="room" id="autoOffSec">
+      <div class="room-head"><h2>Spegnimenti automatici (oggi)</h2></div>
+      <div id="autoOff">—</div>
+    </section>
+    <div id="rooms"></div>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let data = null, fetchedAt = Date.now(), now = Date.now();
+    const edits = {}, notes = {};
+    let saving = '';
+
+    function lightKey(l) { return `${l.id}|${l.switch_code || 'switch_1'}`; }
+    function fmtCountdown(sec) {
+      if (sec == null || Number.isNaN(Number(sec))) return '—';
+      const s = Math.max(0, Math.ceil(Number(sec)));
+      return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+    }
+    function liveCountdown(timer) {
+      if (!timer?.started) return null;
+      if (!timer.ends_at) return timer.countdown_sec;
+      const end = Date.parse(timer.ends_at);
+      if (Number.isNaN(end)) return timer.countdown_sec;
+      return Math.max(0, (end - now) / 1000);
+    }
+    function fmtFull(iso) {
+      const d = new Date(iso);
+      if (!iso || Number.isNaN(d.getTime())) return '—';
+      return d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    }
+    function fmtWhen(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso || '—';
+      return d.toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    }
+    function presenceLabel(s) {
+      if (!s?.online) return 'Offline';
+      if (s.present === true) return 'Occupato';
+      if (s.present === false) return 'Libero';
+      return 'Sconosciuto';
+    }
+    function presenceClass(s) {
+      if (!s?.online) return 'offl';
+      if (s.present === true) return 'occ';
+      if (s.present === false) return 'free';
+      return 'unk';
+    }
+    function commandDraft(light) {
+      const c = light.command || light;
+      return {
+        auto_off: c.auto_off === true,
+        off_delay_sec: c.off_delay_sec == null ? '' : String(c.off_delay_sec),
+      };
+    }
+    function shown(light) { return edits[lightKey(light)] || commandDraft(light); }
+    function applyLabel(light) {
+      const c = light.command;
+      if (!c || (c.auto_off == null && c.off_delay_sec == null)) return '';
+      const autoKnown = light.reported_auto_off === true || light.reported_auto_off === false;
+      const delayKnown = light.reported_off_delay_sec != null;
+      if (!autoKnown && !delayKnown) return 'in attesa del motore';
+      const autoOk = !autoKnown || light.reported_auto_off === c.auto_off;
+      const delayOk = !delayKnown || Number(light.reported_off_delay_sec) === Number(c.off_delay_sec);
+      return autoOk && delayOk ? 'applicato dal motore' : 'in attesa del motore';
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('/api/home/lan', { cache: 'no-store' });
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(t || res.statusText);
+        }
+        data = await res.json();
+        fetchedAt = Date.now();
+        $('error').hidden = true;
+        render();
+      } catch (e) {
+        $('error').hidden = false;
+        $('error').textContent = String(e.message || e);
+      }
+    }
+
+    async function send(light) {
+      const key = lightKey(light);
+      const draft = shown(light);
+      const delay = Number(draft.off_delay_sec);
+      if (!Number.isFinite(delay) || delay < 0) return;
+      saving = key;
+      notes[key] = '';
+      render();
+      try {
+        const res = await fetch('/api/home/lan/commands', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            lights: [{
+              id: light.id,
+              switch_code: light.switch_code || 'switch_1',
+              name: light.name || '',
+              room: light.room || '',
+              auto_off: !!draft.auto_off,
+              off_delay_sec: delay,
+            }],
+          }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        delete edits[key];
+        notes[key] = 'comando inviato';
+        await load();
+      } catch (e) {
+        notes[key] = String(e.message || e);
+        render();
+      } finally {
+        saving = '';
+        render();
+      }
+    }
+
+    function render() {
+      const ageSec = data?.age_sec == null
+        ? null
+        : data.age_sec + Math.max(0, (now - fetchedAt) / 1000);
+      const stale = !data?.updated_at || ageSec == null || ageSec > (data.stale_after_sec || 20);
+      const banner = $('banner');
+      banner.className = 'banner ' + (stale ? 'stale' : 'ok');
+      let txt = 'Stato dal motore sul mini PC (Tuya in LAN).';
+      if (data?.source) txt += ` Sorgente ${data.source}.`;
+      if (data?.updated_at) {
+        txt += ` Dati del ${fmtFull(data.updated_at)}`;
+        if (ageSec != null) txt += ` (${Math.round(ageSec)}s fa).`;
+      } else {
+        txt += ' Nessun aggiornamento ancora.';
+      }
+      if (stale) txt += ' Il motore non sta aggiornando lo stato.';
+      $('bannerText').textContent = txt;
+
+      const events = data?.auto_off_events || [];
+      if (!events.length) {
+        $('autoOff').innerHTML = '<p class="note">Nessuno spegnimento oggi.</p>';
+      } else {
+        $('autoOff').innerHTML = `<table><thead><tr>
+          <th>Quando</th><th>Luce</th><th>Motivo</th><th>Esito</th><th>Dettaglio</th>
+        </tr></thead><tbody>${events.map(ev => `<tr>
+          <td class="mono">${fmtWhen(ev.at)}</td>
+          <td>${ev.name || ev.id}${ev.room ? ` · ${ev.room}` : ''}</td>
+          <td>${ev.reason || 'timer'}${ev.delay_sec != null ? ` · ${ev.delay_sec}s` : ''}</td>
+          <td style="color:${ev.ok ? 'var(--ok)' : 'var(--bad)'}">${ev.ok ? 'spenta' : 'fallito'}</td>
+          <td>${ev.detail || ''}</td>
+        </tr>`).join('')}</tbody></table>`;
+      }
+
+      const rooms = data?.rooms || [];
+      $('rooms').innerHTML = rooms.map(room => {
+        const sensors = (room.sensors || []).map(s =>
+          `<span class="chip ${presenceClass(s)}">${s.name}: ${presenceLabel(s)}</span>`
+        ).join('') || '<span class="chip">Nessun sensore</span>';
+        const lights = (room.lights || []).map(light => {
+          const key = lightKey(light);
+          const draft = shown(light);
+          const left = liveCountdown(light.off_timer);
+          const started = !!light.off_timer?.started;
+          const lit = light.on === true;
+          const note = notes[key] || applyLabel(light);
+          return `<div class="light" data-key="${key}">
+            <div class="light-row">
+              <div>
+                <div class="light-name">${light.name}${light.switch_code && light.switch_code !== 'switch_1' ? ` · ${light.switch_code}` : ''}</div>
+                <div class="light-state ${light.online ? (lit ? 'on' : 'off') : 'off'}">
+                  ${light.online ? 'ONLINE' : 'OFFLINE'} · ${light.on == null ? 'stato sconosciuto' : (lit ? 'accesa' : 'spenta')}
+                </div>
+              </div>
+              <span class="timer ${started ? 'active' : ''}">
+                ${started ? (left != null && left <= 0 ? 'Timer scaduto' : `Spegnimento tra ${fmtCountdown(left)}`) : 'Nessun timer'}
+              </span>
+            </div>
+            <div class="cmd">
+              <label class="check"><input type="checkbox" data-act="auto" ${draft.auto_off ? 'checked' : ''}/> Spegnimento automatico</label>
+              <label>Secondi <input type="number" min="0" max="86400" step="5" data-act="delay" value="${draft.off_delay_sec}"/></label>
+              <button type="button" data-act="send" ${saving === key || draft.off_delay_sec === '' ? 'disabled' : ''}>${saving === key ? 'Invio…' : 'Invia al motore'}</button>
+              ${note ? `<span class="note">${note}</span>` : ''}
+            </div>
+          </div>`;
+        }).join('') || '<p class="note">Nessuna lampada in questa stanza.</p>';
+        return `<section class="room" data-room="${room.id}">
+          <div class="room-head"><h2>${room.name}</h2><div class="chips">${sensors}</div></div>
+          ${lights}
+        </section>`;
+      }).join('') || '<p class="note">In attesa del primo stato dal motore locale.</p>';
+
+      // bind
+      $('rooms').querySelectorAll('.light').forEach(el => {
+        const key = el.dataset.key;
+        const light = rooms.flatMap(r => r.lights || []).find(l => lightKey(l) === key);
+        if (!light) return;
+        const auto = el.querySelector('[data-act=auto]');
+        const delay = el.querySelector('[data-act=delay]');
+        const sendBtn = el.querySelector('[data-act=send]');
+        auto?.addEventListener('change', () => {
+          edits[key] = { ...shown(light), auto_off: auto.checked };
+        });
+        delay?.addEventListener('input', () => {
+          edits[key] = { ...shown(light), off_delay_sec: delay.value };
+          if (sendBtn) sendBtn.disabled = saving === key || delay.value === '';
+        });
+        sendBtn?.addEventListener('click', () => send(light));
+      });
+    }
+
+    $('btnRefresh').addEventListener('click', load);
+    fetch('/api/casa/meta').then(r => r.json()).then(m => {
+      $('meta').textContent = m.configured
+        ? `upstream ${m.upstream} · user ${m.user}`
+        : 'API Casa non configurata';
+    }).catch(() => {});
+    load();
+    setInterval(load, 2000);
+    setInterval(() => { now = Date.now(); if (data) render(); }, 1000);
+  </script>
+</body>
+</html>
