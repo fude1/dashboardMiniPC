@@ -1,0 +1,19 @@
+[Unit]
+Description=Seagate Barracuda data volume (Synology Drive)
+Documentation=https://github.com/fude1/dashboardMiniPC
+DefaultDependencies=no
+Conflicts=umount.target
+Before=local-fs.target umount.target
+After=dev-disk-by-uuid-4f71cda5\x2d17c5\x2d47fc\x2d9646\x2dc79c64e1c331.device
+Wants=dev-disk-by-uuid-4f71cda5\x2d17c5\x2d47fc\x2d9646\x2dc79c64e1c331.device
+
+[Mount]
+What=/dev/disk/by-uuid/4f71cda5-17c5-47fc-9646-c79c64e1c331
+Where=/mnt/seagate
+Type=ext4
+# ro: dock USB JMicron is flaky; read-only avoids journal/write I/O errors.
+Options=ro,nofail,noatime,noload,x-systemd.device-timeout=30
+TimeoutSec=45
+
+[Install]
+WantedBy=multi-user.target

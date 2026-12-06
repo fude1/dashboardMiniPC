@@ -1,7 +1,7 @@
 [Unit]
 Description=aicodelinux mini PC status dashboard
-After=network-online.target
-Wants=network-online.target
+After=network-online.target mnt-seagate.mount
+Wants=network-online.target mnt-seagate.mount
 
 [Service]
 Type=simple
