@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import psutil
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -21,9 +21,42 @@ from casa_proxy import get_proxy
 
 BOOT_TS = psutil.boot_time()
 STATIC = Path(__file__).resolve().parent / "static"
+FILES_ROOT = Path(
+    os.environ.get(
+        "FILES_ROOT",
+        "/mnt/seagate/homes/fdeambrosis/Drive",
+    )
+).resolve()
+_HIDDEN_NAMES = {"@eaDir", "#recycle", "@tmp", ".DS_Store"}
 
 app = FastAPI(title="aicodelinux status", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+def _files_resolve(rel: str) -> Path:
+    """Resolve a path under FILES_ROOT; reject traversal."""
+    root = FILES_ROOT
+    if not root.is_dir():
+        raise HTTPException(503, f"Files root non disponibile: {root}")
+    raw = (rel or "").strip().lstrip("/")
+    target = (root / raw).resolve() if raw else root
+    try:
+        target.relative_to(root)
+    except ValueError as e:
+        raise HTTPException(400, "Percorso non consentito") from e
+    return target
+
+
+def _fmt_size(n: int) -> str:
+    units = ("B", "KB", "MB", "GB", "TB")
+    size = float(n)
+    for u in units:
+        if size < 1024 or u == units[-1]:
+            if u == "B":
+                return f"{int(size)} {u}"
+            return f"{size:.1f} {u}"
+        size /= 1024
+    return f"{n} B"
 
 
 def _run(cmd: list[str], timeout: float = 2.0) -> str:
@@ -160,6 +193,81 @@ def index():
 def casa_page():
     """Sezione Casa (luci/presenza) — UI da DashboardGardaTech HomeLights."""
     return FileResponse(STATIC / "casa.html")
+
+
+@app.get("/files")
+def files_page():
+    """Browser file sul volume Seagate (Drive)."""
+    return FileResponse(STATIC / "files.html")
+
+
+@app.get("/api/files")
+def api_files_list(path: str = Query("", description="Percorso relativo alla root Drive")):
+    target = _files_resolve(path)
+    if not target.exists():
+        raise HTTPException(404, "Non trovato")
+    if not target.is_dir():
+        raise HTTPException(400, "Non è una cartella")
+
+    entries: list[dict] = []
+    try:
+        children = sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower()))
+    except OSError as e:
+        raise HTTPException(503, f"Errore lettura disco: {e}") from e
+
+    for child in children:
+        name = child.name
+        if name in _HIDDEN_NAMES or name.startswith("@"):
+            continue
+        try:
+            st = child.stat()
+        except OSError:
+            continue
+        is_dir = child.is_dir()
+        rel = str(child.relative_to(FILES_ROOT))
+        entries.append(
+            {
+                "name": name,
+                "path": rel.replace("\\", "/"),
+                "type": "dir" if is_dir else "file",
+                "size": None if is_dir else st.st_size,
+                "size_label": None if is_dir else _fmt_size(st.st_size),
+                "mtime": int(st.st_mtime),
+            }
+        )
+
+    rel_path = "" if target == FILES_ROOT else str(target.relative_to(FILES_ROOT)).replace("\\", "/")
+    parts = [p for p in rel_path.split("/") if p]
+    crumbs = [{"name": "Drive", "path": ""}]
+    acc: list[str] = []
+    for part in parts:
+        acc.append(part)
+        crumbs.append({"name": part, "path": "/".join(acc)})
+
+    return {
+        "root": str(FILES_ROOT),
+        "path": rel_path,
+        "crumbs": crumbs,
+        "entries": entries,
+        "count": len(entries),
+    }
+
+
+@app.get("/api/files/download")
+def api_files_download(path: str = Query(..., description="File relativo alla root Drive")):
+    target = _files_resolve(path)
+    if not target.exists():
+        raise HTTPException(404, "Non trovato")
+    if not target.is_file():
+        raise HTTPException(400, "Non è un file")
+    try:
+        return FileResponse(
+            path=target,
+            filename=target.name,
+            media_type="application/octet-stream",
+        )
+    except OSError as e:
+        raise HTTPException(503, f"Errore lettura file: {e}") from e
 
 
 def _casa_forward(method: str, path: str, payload: dict | None = None):
