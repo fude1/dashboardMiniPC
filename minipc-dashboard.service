@@ -1,7 +1,7 @@
 [Unit]
 Description=aicodelinux mini PC status dashboard
-After=network-online.target
-Wants=network-online.target
+After=network-online.target mnt-seagate.mount
+Wants=network-online.target mnt-seagate.mount
 
 [Service]
 Type=simple
@@ -10,6 +10,7 @@ Group=fulvio
 WorkingDirectory=/home/fulvio/minipc-dashboard
 Environment=DASHBOARD_HOST=0.0.0.0
 Environment=DASHBOARD_PORT=8787
+Environment=FILES_ROOT=/mnt/seagate/homes/fdeambrosis/Drive
 ExecStart=/home/fulvio/minipc-dashboard/.venv/bin/uvicorn app:app --host 0.0.0.0 --port 8787
 Restart=always
 RestartSec=3
